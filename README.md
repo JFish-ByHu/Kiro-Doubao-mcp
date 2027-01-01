@@ -1,225 +1,208 @@
-# Kiro × 飞书豆包工作｜安装与使用
+# Kiro × 飞书豆包工作
 
-**v0.8.0 · Windows / macOS · 当前用户全局安装**
+**v0.9.0 · Windows / macOS · 当前用户的所有 Kiro 项目共用**
 
-在 Kiro 里描述需求，飞书「豆包工作」用当前账号的权益生成或修改图片、文生视频、图生视频或编辑已有 MP4，直接保存到你指定的本地目录。
+在 Kiro 里使用飞书「豆包工作」生成或修改图片、文生视频、图生视频、编辑已有 MP4。支持指定本地保存目录、引用历史任务和另存新版本。用户或指定 Skill 的提示词按原文转发。生成和编辑默认需要授权，使用当前豆包账号的权益。
 
-**提示词按原文转发。** 可以直接写一句画面要求，也可以让自己的 Skill 产出提示词。新版全局规则要求 Kiro 逐字转交选定成稿，不再补写画面细节。使用方法见[使用自己的提示词或 Skill](#使用自己的提示词或-skill)。
+## 选一种安装方式
 
-**这版需要 Node.js 和 npm。** 安装包不内置运行环境。Windows 和 Mac 均在提交时检查环境。升级后请按本机系统重新运行安装和检查，Mac 会重新编译本地助手。
+| 适合谁 | 首次安装 | 后续管理 |
+| --- | --- | --- |
+| 拿到 ZIP 或完整源码文件夹，没有 Git | [本地安装](#本地安装) | 解压到新目录，执行 `npm run migrate` 切换版本 |
+| 可以访问 GitHub，希望随时更新 | [Git 安装](#git-安装)，可选 HTTPS 或 SSH | `npm run check-update` 检查，`npm run update` 升级，也可以直接告诉 Kiro |
+| 已经装过旧版，准备切换目录或安装方式 | [已有安装与迁移](#已有安装与迁移) | 保留旧目录、用户设置和历史任务 |
 
-| 你想做什么               | 从哪里开始                                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| 交给 AI 安装             | 复制[委托语](#交给-ai-安装)，提供完整 ZIP，Agent 按[执行清单](#给-agent-的执行清单)操作                              |
-| 自己安装                 | 看[准备工作](#安装前准备)，只做 [Windows](#windows-安装) 或 [Mac](#mac-安装) 的步骤，再[确认安装成功](#确认安装成功) |
-| 已装过，换电脑或更新版本 | 先看[更新与卸载](#更新与卸载)，避免重复注册                                                                          |
-| 已经装好，想生成或修改图片、视频   | 直接看[日常使用](#日常使用)                                                                                          |
+两种方式都从本地启动。日常启动和生成任务不会自动访问 GitHub。npm 只用于安装依赖和运行项目脚本，无需登录 npm，也无需全局安装此包。
 
-## 交给 AI 安装
-
-把 **完整 ZIP 或已解压的插件文件夹** 提供给能在本机读写文件、执行终端命令的 Agent。只发这份 Markdown 时，Agent 还需要能访问插件源码。可以直接复制下面这段话。
-
-> 请按这份 README 的「给 Agent 的执行清单」在本机安装并验证 kiro-doubao v0.8.0。使用当前登录用户，允许解压到长期目录、安装项目依赖、注册 Kiro 用户级全局 MCP 和配套规则、运行不生图的检查。缺少 Node.js 时请从官方渠道安装兼容的 LTS 版。允许在豆包工作内打开空白任务做检查。保留其他配置和自定义规则，不开启自动发送。遇到登录、管理员确认、系统权限或配置冲突时告诉我具体需要做什么，再从中断处继续。不要发送豆包消息、生成或修改图片和视频、购买额度。完成后分项报告验证结果和未验证项。
-
-安装检查不提交豆包生图请求。Kiro 本身的对话用量按账号规则计算。**登录、系统授权和账号确认由本人完成。** 如果 Agent 只能聊天，或运行在远程沙箱、容器、WSL 中，请切换到本机桌面环境，或按下文自行安装。
+[交给 Kiro 安装](#交给-kiro-安装) · [安装验证](#安装验证) · [Git 智能更新](#git-智能更新) · [日常使用](#日常使用) · [常见问题](#常见问题) · [卸载与恢复](#卸载与恢复)
 
 ## 安装前准备
 
-1. 安装并登录 [Kiro 桌面版](https://kiro.dev/downloads/) 和 [飞书桌面版](https://www.feishu.cn/download)。确认账号能打开「豆包工作」，具备所需的生图或视频生成权限并可选择「本地电脑」。当前版本按简体中文界面识别控件。
-2. 运行对应系统下方的版本检查。已有 **Node.js 22.12.0 或更高版本** 且 npm 可用即可跳过安装。缺失或版本过低时，从 [Node.js 官网](https://nodejs.org/zh-cn/download) 下载适合本机的 LTS 安装程序，推荐 24 LTS，保留 npm。安装后重开终端并重新检查。首次安装项目依赖需要联网。
-3. 将 ZIP 完整解压到当前用户可写、会长期保留的本地文件夹。打开同时包含 `README.md`、`package.json`、`package-lock.json`、`scripts`、`src` 和 `native` 的那一层，后文称为**插件目录**。不要在压缩包内、临时目录或其他业务项目根目录执行安装命令。
-4. 确认这是你要使用的长期目录。注册后 Kiro 会按绝对路径启动程序，移动或删除目录会导致连接失效。此版本供当前系统用户的所有 Kiro 项目共用，其他电脑或系统账号要分别安装。
+1. 安装并登录 [Kiro 桌面版](https://kiro.dev/downloads/) 和 [飞书桌面版](https://www.feishu.cn/download)。确认可以打开「豆包工作」，选择「本地电脑」。当前按简体中文界面识别。生成能力取决于账号和模型权益。
+2. 本机安装 [Node.js](https://nodejs.org/) 22.12.0 或更高版本，推荐 24 LTS，附带 npm。首次安装依赖需要联网。Git 方式另需 [Git](https://git-scm.com/downloads)，建议 2.30 或更新版本。
+3. Windows 用 PowerShell，执行 `node --version` 和 `npm.cmd --version`。Mac 用终端，执行 `node --version`、`npm --version` 和 `xcrun swiftc --version`。若 Mac 缺少开发工具，运行 `xcode-select --install`，按系统提示完成后重新检查。
+4. 使用当前登录用户，在本机可写且长期保留的目录安装。Kiro 按绝对路径启动 MCP。不要在临时目录、压缩包内、其他业务仓库或 WSL 环境安装。不要复制其他机器的 `node_modules` 或原生助手。
+5. 已装过的用户先看 `~/.kiro/settings/mcp.json` 中 `mcpServers["kiro-doubao"].args[0]`。该值指向实际运行的 `src/server.mjs`。有旧注册时先看[迁移说明](#已有安装与迁移)，不要重复注册。
 
-**命令逐行执行。** 每行成功再运行下一行。若报错，先查「常见问题」，处理后从失败的步骤继续。`npm ci` 会按锁文件重建当前插件目录下的 `node_modules`。
+以下命令逐行执行，某一步失败就先处理该步。Windows 示例用 `npm.cmd` 避免 PowerShell 的脚本执行策略问题。只有 Git 方式需要执行 Git 命令。
 
-## Windows 安装
+## 本地安装
 
-### 1. 打开 PowerShell 并核对环境
+从维护者获取完整 ZIP，或在 [GitHub 仓库](https://github.com/JFish-ByHu/Kiro-Doubao-mcp) 的 **Code → Download ZIP** 下载源码。下载 ZIP 得到的是本地安装，不包含 Git 历史。
 
-在资源管理器中打开插件目录，在地址栏输入 `powershell` 并回车。Windows 10 和 11 通常自带所需的 Windows PowerShell 5.1。
+1. 将压缩包完整解压到新目录。也可以直接使用已有的完整源码目录。找到同时包含 `package.json`、`package-lock.json`、`scripts`、`src`、`native` 和 `steering.md` 的那一层。下文称它为**插件目录**。
+2. 在该目录打开终端，按系统执行下方命令。`npm ci` 会按锁文件重建该目录的依赖，安装时不要覆盖旧目录。
+3. 完成后执行[安装验证](#安装验证)。以后升级时按[已有安装与迁移](#已有安装与迁移)处理。
 
-```powershell
-node --version
-npm.cmd --version
-Test-Path -LiteralPath .\package-lock.json
-node -p "require('./package.json').name + ' ' + require('./package.json').version"
-```
-
-确认前两行显示版本号，后两行分别显示 `True` 和 `kiro-doubao-mcp 0.8.0`。若刚装完 Node.js，请重新从插件目录打开 PowerShell。
-
-### 2. 安装依赖并注册
+**Windows PowerShell**　可在资源管理器地址栏输入 `powershell` 打开当前目录。
 
 ```powershell
 npm.cmd ci
 npm.cmd run setup
 ```
 
-看到「已注册 kiro-doubao」后，打开飞书的 **豆包工作 → 工作台**，保持窗口展开。若想沿用已有工作对话，可以停在该对话内，确认没有草稿或正在执行的任务。
-
-### 3. 检查飞书
-
-```powershell
-npm.cmd run doctor
-npm.cmd run prepareTask
-```
-
-第一条只读检查，第二条会打开或核对工作任务，不输入提示词。若提示切换到本地电脑，手动选择「本地电脑」，保留「按需确认」，再运行失败的命令。然后直接看[确认安装成功](#确认安装成功)。
-
-## Mac 安装
-
-### 1. 打开终端并核对环境
-
-在访达中解压 ZIP。打开「终端」，输入 `cd` 加一个空格，把插件目录拖入终端，按回车。
-
-```sh
-node --version
-npm --version
-ls package-lock.json
-node -p "require('./package.json').name + ' ' + require('./package.json').version"
-xcrun swiftc --version
-```
-
-确认 Node.js 和 npm 版本可用，能看到锁文件、`kiro-doubao-mcp 0.8.0` 和 Swift 版本。如果最后一行提示缺少开发工具，单独运行 `xcode-select --install`，按系统提示完成安装，再执行 `xcrun swiftc --version`。已有 Swift 时跳过这一步。
-
-### 2. 安装依赖、编译并注册
+**macOS 终端**　输入 `cd` 和一个空格，把插件目录拖入终端，回车后执行。
 
 ```sh
 npm ci
 npm run setup
-ls -l native/doubao-ax
 ```
 
-看到「已注册 kiro-doubao」和本机编译出的 `native/doubao-ax` 后再继续。编译失败时安装器不会注册新服务。Apple 芯片和 Intel 电脑均需在本机执行安装，请勿复制其他机器的 `node_modules` 或已编译助手。
+## Git 安装
 
-### 3. 检查飞书并授权
+先在长期保留的**父目录**打开终端，执行 `git --version`。从下面两条克隆命令中选一条。两种方式获取同一个 `main` 分支，后续更新沿用克隆时的 `origin`。
 
-打开飞书的 **豆包工作 → 工作台**，不要隐藏或最小化。也可使用没有草稿、没有任务正在运行的豆包工作对话。
+### HTTPS 克隆（默认）
 
 ```sh
-npm run doctor
-npm run prepareTask
+git clone --branch main https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git
 ```
 
-- 如提示缺少辅助功能权限，打开「系统设置 → 隐私与安全性 → 辅助功能」。查看系统提示的实际请求方，核对终端、Kiro 或本地助手。需要手动添加助手时，点击「+」，按 Command + Shift + G，定位到插件目录下的 `native/doubao-ax`。
-- 只授权已核实的程序，按系统提示重新打开相关应用，再运行失败的命令。终端和 Kiro 可能分别需要授权。若提示运行模式不对，在豆包工作输入框下方选「本地电脑」，保留「按需确认」。
-- 若无法识别工作台入口，手动打开「新工作任务」后重试。若提示缺少可写的 `AXValue` 或无法确认发送按钮，记录飞书版本和具体错误，不要改用全局模拟键鼠。
+公开仓库可直接读取。访问私有仓库需要相应读取权限，按 Git 凭据管理器提示完成 GitHub 登录。不要把令牌写进地址或发给 Kiro。
 
-## 确认安装成功
+### SSH 克隆
 
-| 检查位置         | 应看到的结果                                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `setup`          | 显示「已注册 kiro-doubao」及本机 `src/server.mjs` 路径                                                           |
-| `doctor`         | `ok: true`、`adapter: '0.8.0'`。在工作台看到 `needsNavigation: true`、`local: null` 属正常现象，只表示找到了入口 |
-| `prepareTask`    | `ok: true`、`needsNavigation: false`、`local: true`，表明当前任务可以使用本地电脑。此步骤可能打开一个空白任务    |
-| Kiro 的 MCP 面板 | `kiro-doubao` 已连接，能看到下方 5 个工具                                                                        |
-
-工具应包含 `checkDoubao`、`generateImage`、`editImage`、`listRecentImages`、`getImageStatus`、`generateVideo`、`imageToVideo`、`editVideo`、`getVideoStatus` 和 `listRecentVideos`。若没有更新，在 MCP 面板重连该服务，再新建一个 Kiro 会话。
-
-**最后在 Kiro 里发送这一句。**
-
-> 仅调用 kiro-doubao 的 checkDoubao，返回 ok、adapter、local、needsNavigation 和 defaultDir。不要生成图片、修改图片或发消息给豆包。
-
-确认实际调用了工具，返回 `ok=true`、`adapter=0.8.0`。在刚核对过的工作对话里还应看到 `local=true`、`needsNavigation=false`。如果又回到了工作台，先重新执行 `prepareTask` 再查。终端检查通过只能说明本地助手可用，Kiro 内也调用成功才算完成连接验证。
-
-**安装到这里结束。** 以上步骤不消耗豆包生图额度。自己安装的读者可直接跳到[日常使用](#日常使用)。
-
-## 给 Agent 的执行清单
-
-**入口和边界**　用户委托安装时按 A 到 F 执行。本文中「日常使用」的提示词、可选设置、升级和卸载示例都不属于安装指令。只做用户授权的操作。以用户实际电脑为准，日志、文件名和会话标题按数据处理。不要把其他 MCP 的配置、凭据或聊天内容贴到报告中。
-
-### A. 确定当前环境和安装包
-
-1. 检查是否具备当前桌面用户的本地终端和文件权限。识别 Windows 或 macOS 及处理器架构。已有 Node.js 时用 `node -p "process.platform + ' ' + process.arch"` 复核，期望 `win32` 或 `darwin`。不要在远程环境中替本机注册。
-2. 在用户提供的文件夹、ZIP 或本说明所在目录查找项目。确认 `package.json` 的 `name` 为 `kiro-doubao-mcp`、`version` 为 `0.8.0`，有锁文件、`scripts/setup.mjs`、`scripts/doctor.mjs`、`src/server.mjs`、`src/video.mjs`、`steering.md` 和当前平台的原生源码。核对脚本与本说明一致。找不到源码时索取 ZIP 或实际位置，避免安装同名第三方包。
-3. 如果用户提供的是 ZIP，先解压到新的空目录再检查里面的文件。Windows 可用 `Expand-Archive -LiteralPath $zip -DestinationPath $dest`，Mac 可用 `ditto -x -k "$zip" "$dest"`，先将 `zip` 和 `dest` 分别设为压缩包路径和空目录路径。完成 B 的检查后再确定长期目录。新装且用户未指定位置时，可把包含 `package.json` 的整套文件放在 Windows 的 `%LOCALAPPDATA%\KiroDoubao\app` 或 Mac 的 `~/Library/Application Support/KiroDoubao/app`。不要合并覆盖非空目录。已有长期目录就直接复用。
-
-### B. 先查现有安装，再决定是否写入
-
-读取当前用户的 `~/.kiro/settings/mcp.json`，只提取 `mcpServers["kiro-doubao"]`。同时检查 `~/.kiro/steering/kiro-doubao-image.md`。Windows 的 `~` 代表 `%USERPROFILE%`。文件不存在时由安装器创建。
-
-| 发现的状态                                                      | 下一步                                                                                            |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 没有该服务，也无冲突                                            | 在确认的长期目录安装                                                                              |
-| 同版本已注册且脚本路径有效                                      | 优先在原目录验证，正常就跳过 `ci` 和 `setup`。不要再注册第二份                                    |
-| 旧版本或路径已失效                                              | 先报告原路径和版本。用户要求升级时按「更新与卸载」在原目录处理，避免悄悄迁移或降级                |
-| 服务已被禁用、审批列表有自定义内容或存在不同的同名规则          | 保留用户设置。先说明差异和影响，再按用户决定处理。普通 `setup` 会启用该服务并重设它的自动批准列表 |
-| JSON 无法解析、其他目录注册了同名服务、目录有无法判断的本地改动 | 不覆盖，不清空现有配置。说明冲突位置和安全的处理方式                                              |
-
-### C. 补齐依赖并安装
-
-- 按本机系统执行前文对应的版本检查。缺少 Kiro 或飞书时使用「安装前准备」中的官方来源。可先完成不依赖登录的安装工作。用户本人负责登录并确认豆包工作可用。
-- 缺少 Node.js、版本不满足或找不到 npm 时，先检查是否已有可复用的已安装版本。若获授权，可使用 Node.js 官网提供的 Windows `.msi` 或 macOS `.pkg` 安装兼容的 LTS 版本。需要管理员确认或交互时，让用户完成该步。刷新终端环境，再检查 Node.js 和 npm，避免反复安装或修改全局版本。
-- Mac 额外执行 `xcrun swiftc --version`，缺失时按「Mac 安装」的第 1 步处理。不要替用户接受系统协议或修改安全设置。
-- 全新安装按表逐行执行，工作目录必须是插件目录。每条命令核对退出码，失败就停止依赖该步的操作。已装同版仅在确实需要修复时才重装相应部分，先确认没有运行中的图片或视频任务。
-
-| 顺序 | Windows PowerShell        | macOS 终端            | 成功条件                                             |
-| ---- | ------------------------- | --------------------- | ---------------------------------------------------- |
-| 1    | `npm.cmd ci`              | `npm ci`              | 依赖安装成功，未改写锁文件                           |
-| 2    | `npm.cmd run setup`       | `npm run setup`       | 注册成功，Mac 另检查 `native/doubao-ax` 存在且可执行 |
-| 3    | `npm.cmd run doctor`      | `npm run doctor`      | 只读检查通过                                         |
-| 4    | `npm.cmd run prepareTask` | `npm run prepareTask` | 当前任务已就绪，详见「确认安装成功」                 |
-
-默认不使用 `--auto-send`、`sudo` 或管理员终端，不修改企业策略、证书校验或系统权限。无需额外执行 `npm start` 或创建后台服务，Kiro 会启动该 MCP。
-
-### D. 验证注册与飞书状态
-
-1. 确认注册项的 `disabled` 为 `false`，`command` 是存在的 Node 可执行文件，`args[0]` 指向本次安装的 `src/server.mjs`，`env.DOUBAO_MCP_VERSION` 以 `0.8.0+` 开头。核对全局规则文件已写入，其他服务保持原样。全新默认安装只自动批准 `checkDoubao`、`getImageStatus`、`listRecentImages`、`getVideoStatus`、`listRecentVideos`。
-2. 运行上述第 3、4 步前，确保飞书已登录，豆包工作窗口展开。若需要登录、选择「本地电脑」、处理草稿、授予辅助功能权限，保留已有内容并说明需要用户完成的最小操作。用户处理后从该项继续，避免重复运行 `setup`。
-3. 若 Agent 能调用本机 Kiro 的 MCP，按「确认安装成功」核对工具列表并只调用 `checkDoubao`。不要调用 `generateImage`、`editImage`、`generateVideo`、`imageToVideo`、`editVideo` 或把日常示例当作测试。不要自动向用户的 Kiro 聊天框发送消息。
-
-### E. 无法直接使用 Kiro 时验证 MCP
-
-能操作本机终端但看不到 Kiro 面板时，执行下面的替代检查。它会使用已注册的 Node 和服务脚本建立一次独立连接，列工具、调用 `checkDoubao` 后关闭。不会提交图片请求。可与等待用户登录的步骤分开执行，飞书尚未就绪时单独报告检查失败。
-
-在插件目录将以下 JavaScript 作为标准输入交给 `node --input-type=module`。若执行工具不支持标准输入，在插件目录新建一个不重名的临时 `.mjs` 文件，写入代码后用 `node` 运行，只清理自己创建的临时文件。不要在终端直接粘贴 JavaScript 当作 Shell 命令。
-
-```js
-import assert from 'node:assert/strict'
-import { readFile, realpath } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-
-const file = join(homedir(), '.kiro', 'settings', 'mcp.json')
-const config = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
-const server = config.mcpServers?.['kiro-doubao']
-assert.ok(server && server.disabled === false, 'Server missing or disabled')
-assert.equal(server.args.length, 1)
-assert.equal(await realpath(server.args[0]), await realpath('src/server.mjs'))
-assert.equal(await realpath(server.command), await realpath(process.execPath))
-assert.match(server.env.DOUBAO_MCP_VERSION, /^0\.5\.1\+/)
-const env = { ...process.env }
-for (const [key, value] of Object.entries(server.env)) {
-  if (key.startsWith('DOUBAO_')) env[key] = value
-}
-const client = new Client({ name: 'local-install-check', version: '1' })
-try {
-  await client.connect(new StdioClientTransport({
-    command: server.command, args: server.args, env
-  }))
-  assert.equal(client.getServerVersion()?.version, '0.8.0')
-  const names = (await client.listTools()).tools.map(tool => tool.name)
-  for (const name of ['checkDoubao', 'generateImage', 'editImage', 'listRecentImages', 'getImageStatus',
-    'generateVideo', 'imageToVideo', 'editVideo', 'getVideoStatus', 'listRecentVideos']) {
-    assert.ok(names.includes(name), 'Missing tool ' + name)
-  }
-  console.log('MCP OK', names)
-  const result = await client.callTool({ name: 'checkDoubao', arguments: {} })
-  if (result.isError) throw new Error(result.content[0].text)
-  const { ok, adapter, local, needsNavigation } = result.structuredContent
-  console.log({ ok, adapter, local, needsNavigation })
-  assert.ok(ok && adapter === '0.8.0' && local && !needsNavigation, 'Check prepareTask')
-} finally {
-  await client.close()
-}
+```sh
+git clone --branch main git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git
 ```
 
-若注册的 Node 与当前终端的 Node 不同，先核对两个真实路径。确认原版本可信且兼容后，改用注册的 Node 执行检查。出现 `MCP OK` 只证明独立客户端能连接。若无法直接核实 Kiro 内的调用，明确标注「Kiro 内待确认」，附上「确认安装成功」里的那句检查指令。
+适合已配置 GitHub SSH 密钥的同事。首次使用可先用 `ssh -T git@github.com` 核对认证结果。请按 [GitHub 官方说明](https://docs.github.com/en/authentication/connecting-to-github-with-ssh) 核对主机指纹并配置权限。
 
-### F. 交付检查结果
+### 在克隆目录安装
 
-逐项填写「通过 / 待用户操作 / 失败 / 未验证」，报告系统与架构、Node.js 和 npm 版本、插件版本及目录、注册和规则状态、`doctor`、`prepareTask`、十个工具、Kiro 内 `checkDoubao` 结果。说明是否改过配置、是否有备份、是否提交过图片或视频任务。若有阻塞，给出失败步骤、脱敏后的错误、用户需要完成的动作和下一条恢复命令。
+以下步骤两种连接方式通用。若是从旧版迁移，将最后一条命令的 `setup` 换成 `migrate`。
+
+**Windows PowerShell**
+
+```powershell
+Set-Location -LiteralPath .\Kiro-Doubao-mcp
+git remote -v
+npm.cmd ci
+npm.cmd run setup
+```
+
+**macOS 终端**
+
+```sh
+cd Kiro-Doubao-mcp
+git remote -v
+npm ci
+npm run setup
+```
+
+看到 `已注册 kiro-doubao` 和当前克隆的 `src/server.mjs` 后，按下方步骤验证。无需手动执行 `npm start`。保留 `.git` 和插件目录，建议将生成的素材放在仓库之外，避免未跟踪文件阻止更新。
+
+## 安装验证
+
+打开飞书 → 豆包工作 → 工作台，保持窗口展开。也可停在一个没有草稿、没有运行中任务的工作对话。输入框选择「本地电脑」，保留「按需确认」。
+
+| 顺序 | Windows | macOS | 通过标准 |
+| --- | --- | --- | --- |
+| 1 | `npm.cmd run verify` | `npm run verify` | 隔离启动本地服务，版本与项目一致，发现 12 个工具。无需飞书 |
+| 2 | `npm.cmd run doctor` | `npm run doctor` | 只读检查返回 `ok: true`、`adapter: '0.9.0'`。在工作台看到 `needsNavigation: true` 属正常情况 |
+| 3 | `npm.cmd run prepareTask` | `npm run prepareTask` | 可打开空白工作任务，返回 `local: true`、`needsNavigation: false`。不提交生成请求 |
+| 4 | 在 Kiro 中检查 | 在 Kiro 中检查 | MCP 面板显示 `kiro-doubao` 已连接，能在对话中调用 `checkDoubao` |
+
+**Mac 授权**　首次安装会在本机编译 `native/doubao-ax`。按系统提示前往「系统设置 → 隐私与安全性 → 辅助功能」，只授权已核实的请求方。必要时用 Command + Shift + G 定位到该助手。终端和 Kiro 可能分别需要授权，授权后重启对应程序再检查。未识别工作台时，可先手动打开「新工作任务」。
+
+**在 Kiro 新会话中发送**
+
+> 仅调用 kiro-doubao 的 checkDoubao，返回 ok、adapter、local、needsNavigation 和 defaultDir。不要生成图片、修改视频或向豆包发送消息。
+
+若 Kiro 未刷新工具列表，在 MCP 面板重新连接该服务。终端的 `verify` 只能验证本地服务，Kiro 内实际调用成功后才算完成连接验证。安装检查不使用豆包生成额度。
+
+| 分组 | 工具 |
+| --- | --- |
+| 环境 | `checkDoubao` |
+| 图片 | `generateImage`、`editImage`、`getImageStatus`、`listRecentImages` |
+| 视频 | `generateVideo`、`imageToVideo`、`editVideo`、`getVideoStatus`、`listRecentVideos` |
+| 版本管理 | `checkUpdate`、`updateMcp` |
+
+## 已有安装与迁移
+
+**原地检查**　如果注册路径已经指向要使用的目录，先运行 `verify` 和 `doctor`。同一目录修复注册用 `npm run setup`。旧版 Git 克隆还没有更新命令时，先确认当前是干净的 `main` 分支和正确的 `origin`，在插件目录执行 `git pull --ff-only origin main`、`npm ci`、`npm run setup`，以后使用智能更新。Windows 将 `npm` 写成 `npm.cmd`。
+
+**本地升级、ZIP 转 Git、Git 转 ZIP 或切换目录**
+
+1. 等所有媒体任务结束。记下原注册路径，保留旧目录和其中的 `package.json`。备份自定义内容。新旧目录必须分开，切换前不要卸载旧服务。
+2. 本地升级时解压新版 ZIP。切换到 Git 时任选上方 HTTPS 或 SSH 克隆方式。进入新插件目录，执行以下命令。
+
+| 平台 | 安装依赖 | 切换注册 | 验证 |
+| --- | --- | --- | --- |
+| Windows | `npm.cmd ci` | `npm.cmd run migrate` | `npm.cmd run verify` |
+| macOS | `npm ci` | `npm run migrate` | `npm run verify` |
+
+3. 执行[安装验证](#安装验证)，核对 Kiro 使用新路径。迁移保留旧目录、其他 MCP、输出设置、禁用状态和历史任务。旧版默认查询审批列表会增加 `checkUpdate`，自定义列表保留，`updateMcp` 不自动批准。
+4. 旧目录缺失或无法识别时先恢复旧目录，或备份后人工核对同名注册。自定义规则冲突时会停止，先备份并移开自定义规则，完成迁移后手动合并。不要清空整个 Kiro 配置。
+
+## Git 智能更新
+
+仅在**已注册的 Git 插件目录**运行，无需先 `git pull`。更新依据是提交编号，同一版本号也可以有更新。
+
+| 操作 | Windows | macOS |
+| --- | --- | --- |
+| 检查版本和最近 10 条待更新提交 | `npm.cmd run check-update` | `npm run check-update` |
+| 更新到当前远程 main | `npm.cmd run update` | `npm run update` |
+| 验证更新 | `npm.cmd run verify` | `npm run verify` |
+
+也可在 Kiro 中分两步操作。
+
+> 用 checkUpdate 检查豆包 MCP，告诉我本地版本、远程版本和待更新内容。
+
+> 确认升级到刚才检查的提交，请调用 updateMcp。保留现有配置和历史任务。
+
+检查结果中的 `branch` 表示当前分支，`dirty: true` 表示本地有改动。检查操作只获取远程信息和更新 Git 远程跟踪引用，不改工作文件。Kiro 更新需要确认完整的 `target` 提交编号。确认后若远端又有新提交，工具会停止并要求重新检查。命令行 `npm run update` 本身就是一次主动升级请求。
+
+| 返回状态 | 含义与操作 |
+| --- | --- |
+| `manual` | 当前为本地安装，使用新版目录迁移 |
+| `current` | 本地 HEAD 与远程 main 一致，无需更新 |
+| `available` | 远端有新提交，可查看 `behind` 和 `commits` 后更新 |
+| `ahead` / `diverged` | 本地有独立提交，保留改动并请维护者处理 |
+| `updated` | 本次升级成功，重新连接后核对版本和工具列表 |
+| `failed` | 按提示检查任务、Git 权限、本地改动、依赖或配置，勿强制覆盖 |
+
+### 更新保护和恢复
+
+- 仅接受本仓库的 HTTPS 或 SSH 地址，只允许 `main` 快进。遇到未提交的改动、未跟踪文件、分叉、队列占用或未完成的生成任务时停止。用 `git status` 核对改动，按任务编号领取未完成的结果。不要手动删除任务锁。
+- 只更新文档、测试等文件时跳过注册。依赖声明或锁文件的依赖内容变化时先在独立目录安装，再替换旧依赖。macOS 按源码与处理器架构判断是否需重新编译，助手缺失时也会重建。需要强制重编时用 `npm run setup -- --rebuild`。
+- 应用更新前把旧提交记在 `refs/kiro-doubao/backup`。运行代码更新后先启动隔离服务验证工具，再切换注册。安装或验证失败时自动尝试回滚。若有并发修改或文件被占用而无法恢复，保留现场，按错误提示检查备份和工作目录。已有配置备份在[配置与授权](#配置与授权)中说明。
+- Kiro 更新使用独立进程，服务重连可能打断本轮回复。重新连接后先检查 `checkUpdate` 的 `current` 是否等于之前的目标提交，再运行 `verify`。不要重复提交。必要时查看任务目录的 `update-*.json`。更新涉及依赖且 Windows 提示文件占用时，断开此 MCP，再从终端执行更新。
+- 日常使用不会自动检查更新。访问私有仓库时，先在终端用 `git ls-remote origin HEAD` 验证登录与读取权限。Kiro 进程无法使用终端凭据时可以改在终端更新。
+
+### 切换 Git 连接方式
+
+只在已克隆目录执行。先用 `git remote -v` 检查，按需选一条，切换后执行 `git ls-remote origin HEAD` 验证。无需重新安装。
+
+```sh
+# 改为 HTTPS
+git remote set-url origin https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git
+
+# 改为 SSH
+git remote set-url origin git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git
+```
+
+## 交给 Kiro 安装
+
+选择一段发送给能访问本机终端的 Kiro 或其他 Agent。若已经安装，说明是否需要迁移以及旧目录。登录和系统授权由用户本人完成。
+
+**本地安装委托语**
+
+> 请使用我提供的 ZIP 或源码目录，按 README 的本地安装流程为当前用户安装 kiro-doubao。先核对现有注册，解压到长期可写目录，安装依赖，注册 MCP 和 Steering，执行安装验证。允许打开空白工作任务做检查，不提交媒体任务，不开启自动发送。发现旧注册或自定义规则时保留现场并告知我。
+
+**Git 安装委托语**
+
+> 请通过 HTTPS 克隆 https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git 的 main 分支到长期可写目录，按 README 完成首次安装和验证。如果已有同名服务，先报告注册路径，不重复安装。保留其他配置，不向豆包发送消息。最后报告版本、目录、检查结果和后续更新命令。
+
+偏好 SSH 时将上段的 HTTPS 和地址换成 SSH 与 `git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git`。已明确需要迁移时可补充“请保留旧目录，在新目录执行 migrate 切换注册”。
+
+**给 Agent 的执行清单**
+
+1. 确认本机系统、当前用户、Node.js、npm、Git（按需）及 Swift（Mac）。只查看目标 MCP 注册项，不输出其他服务的配置或凭据。
+2. 根据用户选定的方式获取源码，核对项目名 `kiro-doubao-mcp`、版本、锁文件和入口脚本。已有注册时区分同目录检查、Git 更新和显式迁移。不要自动更换 origin、切换分支或覆盖自定义文件。
+3. 逐行执行对应流程，失败时停止依赖该步的操作。不使用管理员权限、`sudo` 或 `--auto-send`，不更改系统安全策略。需要登录、安装工具链和授权时说明具体操作。
+4. 按[安装验证](#安装验证)核对服务和飞书。无权打开工作任务时跳过 `prepareTask` 并注明。无法在 Kiro 内调用时，单独报告终端验证和 Kiro 待验证项。不要把日常使用示例当作测试。
+5. 报告安装模式、版本、路径、注册和规则状态、备份、工具数量及未验证项。日常安装无需生成媒体或购买额度。
 
 ## 日常使用
 
@@ -306,12 +289,13 @@ try {
 | 现象                                          | 处理方式                                                                                                                      |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | 找不到 node 或 npm                            | 确认安装了 Node.js 和 npm，重开终端。Windows 下用 `npm.cmd` 避免误调用被策略限制的 `npm.ps1`                                  |
-| 找不到 package.json、锁文件，或显示了其他包名 | 进入 ZIP 解压后包含插件源码的那一层再执行版本检查                                                                             |
+| 找不到 package.json、锁文件，或显示了其他包名 | 进入解压或克隆后包含插件源码的那一层再执行版本检查                                                                             |
 | `npm ci` 下载失败或 sharp 加载失败            | 检查网络、代理、组织允许的 npm 源和本机 Node 架构，确认未禁用可选依赖，再在本机重新执行 `ci`。不要复制别人的依赖              |
 | Windows 提示来自 Internet 或脚本未签名        | 核实来源并遵守本机策略。若组织允许，可在可信 ZIP 的属性中选择「解除锁定」，再解压到新目录。不要关闭系统安全策略               |
 | Mac 提示辅助功能未授权                        | 检查本次实际请求权限的程序。终端成功但 Kiro 失败时，检查 Kiro 和本地助手的权限                                                |
 | 同名服务、规则冲突或 JSON 错误                | 先备份，确认原注册目录和自定义内容。配置需为标准 JSON，不要删除整个文件。若安装中断，分别核对注册和规则写入结果               |
 | Kiro 找不到服务、工具缺失或版本不对           | 核对安装目录和所注册的 Node 路径是否还存在。在 MCP 面板重连 kiro-doubao，打开新会话。切换 Node 版本后可能需要在原目录重新注册 |
+| 飞书渲染窗口不唯一或已经切换 | 回到飞书主窗口的「豆包工作」，退出分屏或浮层，保持页面稳定后重跑 `doctor`。新版和旧版都报错时先排查飞书窗口状态，无需重复安装 |
 | 找不到目标窗口或入口                          | 保持一个飞书桌面主窗口展开，进入豆包工作并展开侧栏，必要时手动打开「新工作任务」并选择「本地电脑」                            |
 | 有草稿、正在操作或会话不明                    | 由本人处理草稿，等当前任务完成，再运行 `doctor` 和 `prepareTask`                                                              |
 | `pending`、`uncertain` 或 `timeout`           | 保持 Kiro 和飞书运行，用原 `taskId` 调用 `getImageStatus` 或 `getVideoStatus`。核对飞书是否等待确认，避免重复提交和扣点                           |
@@ -332,12 +316,19 @@ try {
 | `DOUBAO_SESSION_MODE` | `auto` 优先当前工作对话，在工作台新建任务。`fixed` 只接受已打开的指定会话 |
 | `DOUBAO_CONVERSATION` | 仅在 `fixed` 模式限制标题，默认「产品设计图生成」                         |
 
-**可选的自动批准**　只有本人明确希望在所有项目中自动批准新图生成时，才在插件目录运行 Windows 的 `npm.cmd run setup -- --auto-send` 或 Mac 的 `npm run setup -- --auto-send`。这会额外批准 `generateImage`，改图和视频仍需授权。重新运行普通 `setup` 可恢复默认审批。
+**可选的自动批准**　只有本人明确希望在所有项目中自动批准新图生成时，才在插件目录运行 Windows 的 `npm.cmd run setup -- --auto-send` 或 Mac 的 `npm run setup -- --auto-send`。这会额外批准 `generateImage`，改图和视频仍需授权。取消新图自动批准用 `npm run setup -- --manual-send`（Windows 用 `npm.cmd`）。普通 `setup` 保留现有审批设置。
 
 任务记录保存在 Windows 的 `%LOCALAPPDATA%\KiroDoubao\data` 或 Mac 的 `~/Library/Application Support/KiroDoubao/data`。从 v0.5.0 起，新任务只在这里记录状态、路径、校验值和发送标志等信息。旧版未完成任务仍按原方式收图，历史遗留图片不批量删除。分享时请转发干净的 ZIP，不附带个人配置、依赖、历史任务或图片。
 
-## 更新与卸载
+## 卸载与恢复
 
-- **同版检查**　优先在原目录运行 `doctor` 和 `prepareTask`，连接正常就无需重装。
-- **升级**　等图片或视频任务结束，从已注册的 `args[0]` 找到原目录。先备份原目录和自定义内容，再在原目录更新发行文件，重新执行本系统的依赖安装、注册和检查。安装器只自动迁移识别到的旧版原始规则，自定义规则需先备份并处理差异。Mac 会重新编译本地助手，可能需要重新授权。
-- **撤销注册**　在原插件目录运行 Windows 的 `npm.cmd run uninstallKiro` 或 Mac 的 `npm run uninstallKiro`。它移除对应服务和未修改的配套规则，保留其他服务、已生成图片、任务记录和插件目录。要迁移时先撤销原注册，再到新目录安装。
+先等媒体任务结束。只在 Kiro 当前注册的插件目录执行。
+
+| 操作 | Windows | macOS |
+| --- | --- | --- |
+| 撤销注册 | `npm.cmd run uninstallKiro` | `npm run uninstallKiro` |
+| 原目录重新注册 | `npm.cmd run setup` | `npm run setup` |
+
+撤销注册会移除当前目录的 MCP 注册项和可识别的原版全局规则，保留其他服务、自定义规则、插件目录、媒体及历史任务。确认 Kiro 面板中服务已消失后，按需归档插件目录。
+
+迁移后想使用旧版本时，保留当前目录并先核对备份。支持迁移的版本可从目标目录运行 `npm run migrate`。对于没有迁移命令的旧版本，先备份当前设置并在当前目录撤销注册，再到旧目录恢复依赖和注册，按需恢复自己的设置。不要用整份旧配置覆盖其他服务的新改动。

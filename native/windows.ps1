@@ -295,7 +295,7 @@ public static class FeishuWindow {
     $name = $task.title
     $local = $null
     if (!$task.entry) { $local = $true }
-    @{ ok=$true; confirmed=$confirmed; timings=$timings; platform='win32'; conversation=$name; local=$local; action=$request.action; adapter='0.8.0';
+    @{ ok=$true; confirmed=$confirmed; timings=$timings; platform='win32'; conversation=$name; local=$local; action=$request.action; adapter='0.9.0';
         route=$task.route; needsNavigation=[bool]$task.entry } | ConvertTo-Json -Compress
 } catch {
     @{ ok=$false; error=$_.Exception.GetBaseException().Message } | ConvertTo-Json -Compress

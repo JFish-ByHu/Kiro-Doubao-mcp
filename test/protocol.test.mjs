@@ -11,7 +11,7 @@ test('MCP 初始化、工具发现及无发送校验', async t => {
   await client.connect(transport)
   t.after(() => client.close())
   const { tools } = await client.listTools()
-  assert.equal(client.getServerVersion().version, '0.8.0')
+  assert.equal(client.getServerVersion().version, '0.9.0')
   for (const name of ['generateImage', 'editImage', 'editVideo', 'generateVideo', 'imageToVideo']) {
     const tool = tools.find(item => item.name === name)
     for (const description of [tool.description, tool.inputSchema.properties.prompt.description]) {
@@ -20,8 +20,12 @@ test('MCP 初始化、工具发现及无发送校验', async t => {
       assert.doesNotMatch(description, /构图|比例|光影|材质/)
     }
   }
-  assert.deepEqual(tools.map(item => item.name).sort(), ['checkDoubao', 'editImage', 'editVideo', 'generateImage', 'generateVideo', 'getImageStatus',
-    'getVideoStatus', 'imageToVideo', 'listRecentImages', 'listRecentVideos'])
+  assert.deepEqual(tools.map(item => item.name).sort(), ['checkDoubao', 'checkUpdate', 'editImage', 'editVideo', 'generateImage', 'generateVideo', 'getImageStatus',
+    'getVideoStatus', 'imageToVideo', 'listRecentImages', 'listRecentVideos', 'updateMcp'])
+  assert.equal(tools.find(tool => tool.name === 'checkUpdate').annotations.readOnlyHint, true)
+  assert.equal(tools.find(tool => tool.name === 'updateMcp').annotations.destructiveHint, true)
+  const unsafe = await client.callTool({ name: 'updateMcp', arguments: { target: 'main' } })
+  assert.equal(unsafe.isError, true)
   for (const name of ['generateVideo', 'imageToVideo']) {
     const { duration, model } = tools.find(tool => tool.name === name).inputSchema.properties
     assert.equal(duration.minimum, 4)
@@ -60,7 +64,7 @@ test('MCP 初始化、工具发现及无发送校验', async t => {
   if (process.env.TEST_LIVE === '1') {
     const check = await client.callTool({ name: 'checkDoubao', arguments: {} })
     assert.equal(check.structuredContent?.ok, true, check.content[0].text)
-    assert.equal(check.structuredContent?.adapter, '0.8.0')
+    assert.equal(check.structuredContent?.adapter, '0.9.0')
     assert.ok(check.structuredContent.conversation.length > 0)
     assert.ok(['blank', 'conversation'].includes(check.structuredContent.route))
     if (check.structuredContent.needsNavigation) {
