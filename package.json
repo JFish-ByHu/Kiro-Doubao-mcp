@@ -1,0 +1,24 @@
+{
+  "name": "kiro-doubao-mcp",
+  "version": "0.8.0",
+  "private": true,
+  "description": "Kiro 通过本地飞书豆包工作生成并保存图片和视频",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "prepareTask": "node scripts/doctor.mjs --prepare",
+    "test": "node --test test/*.test.mjs",
+    "uninstallKiro": "node scripts/setup.mjs --remove"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "mediabunny": "1.66.8",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  }
+}
