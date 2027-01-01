@@ -5,6 +5,8 @@ import { dirname, join, resolve } from 'node:path'
 import { root } from './platform.mjs'
 import { configFile, optionalText, samePath, script, withIdleQueue } from './maintenance.mjs'
 
+const localGuide = '本地安装不支持 Git 更新。请先在旧目录执行 npm run uninstallKiro 撤销全局注册，再克隆仓库，依次执行 npm ci 和 npm run setup。'
+
 export const supportedOrigin = url =>
   /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)JFish-ByHu\/Kiro-Doubao-mcp(?:\.git)?\/?$/i.test(url)
 
@@ -34,7 +36,7 @@ const assertClean = () => {
 export const checkUpdate = async (acceptOrigin = supportedOrigin) => {
   const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
   if (!existsSync(join(root, '.git'))) {
-    return { mode: 'local', state: 'manual', version, message: '本地安装。请解压新版后执行 npm run migrate，或用 Git 克隆后迁移。' }
+    return { mode: 'local', state: 'manual', version, message: localGuide }
   }
   if (!samePath(git('rev-parse', '--show-toplevel'), root) || !acceptOrigin(git('remote', 'get-url', 'origin'))) {
     throw new Error('请核对插件根目录和 origin，仅支持 GitHub 的 JFish-ByHu/Kiro-Doubao-mcp 仓库。')
@@ -78,7 +80,7 @@ const installDependencies = async dir => {
 
 // 生产入口只使用默认 origin 校验。测试在隔离的本地仓库中注入校验函数。
 export const applyUpdate = async (expected, acceptOrigin = supportedOrigin) => {
-  if (!existsSync(join(root, '.git'))) throw new Error('当前为本地安装，请从新版目录执行 npm run migrate。')
+  if (!existsSync(join(root, '.git'))) throw new Error(localGuide)
   assertClean()
   const plan = await checkUpdate(acceptOrigin)
   if (expected && expected !== plan.target) throw new Error('远端版本已变化，请重新检查并确认提交。')
@@ -90,7 +92,7 @@ export const applyUpdate = async (expected, acceptOrigin = supportedOrigin) => {
     if (head() !== current) throw new Error('本地版本已变化，请重新检查。')
     const config = JSON.parse((await optionalText(configFile) ?? '{}').replace(/^\uFEFF/, ''))
     if (!samePath(config.mcpServers?.['kiro-doubao']?.args?.[0], script)) {
-      throw new Error('当前克隆尚未注册。新装使用 npm run setup，切换安装目录使用 npm run migrate。')
+      throw new Error('当前克隆尚未注册。如有旧安装，请先在旧目录执行 npm run uninstallKiro，再在此目录执行 npm run setup。')
     }
     const changed = git('diff', '--name-only', current, target).split('\n')
     const runtime = changed.some(file => !/^(?:README\.md|test\/|docs\/|\.github\/|\.gitignore$)/.test(file))

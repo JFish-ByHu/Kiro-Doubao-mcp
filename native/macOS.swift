@@ -255,7 +255,7 @@ func runRequest() throws {
     recordTime("locateMs")
     let destination = initial.route
     var result: [String: Any] = [
-        "ok": true, "platform": "darwin", "action": input.action, "adapter": "0.9.0",
+        "ok": true, "platform": "darwin", "action": input.action, "adapter": "0.9.1",
         "conversation": initial.title,
         "route": destination.rawValue, "timings": timings
     ]

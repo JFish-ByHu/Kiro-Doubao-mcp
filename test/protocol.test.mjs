@@ -11,7 +11,7 @@ test('MCP 初始化、工具发现及无发送校验', async t => {
   await client.connect(transport)
   t.after(() => client.close())
   const { tools } = await client.listTools()
-  assert.equal(client.getServerVersion().version, '0.9.0')
+  assert.equal(client.getServerVersion().version, '0.9.1')
   for (const name of ['generateImage', 'editImage', 'editVideo', 'generateVideo', 'imageToVideo']) {
     const tool = tools.find(item => item.name === name)
     for (const description of [tool.description, tool.inputSchema.properties.prompt.description]) {
@@ -64,7 +64,7 @@ test('MCP 初始化、工具发现及无发送校验', async t => {
   if (process.env.TEST_LIVE === '1') {
     const check = await client.callTool({ name: 'checkDoubao', arguments: {} })
     assert.equal(check.structuredContent?.ok, true, check.content[0].text)
-    assert.equal(check.structuredContent?.adapter, '0.9.0')
+    assert.equal(check.structuredContent?.adapter, '0.9.1')
     assert.ok(check.structuredContent.conversation.length > 0)
     assert.ok(['blank', 'conversation'].includes(check.structuredContent.route))
     if (check.structuredContent.needsNavigation) {

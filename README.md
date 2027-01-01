@@ -1,6 +1,6 @@
 # Kiro × 飞书豆包工作
 
-**v0.9.0 · Windows / macOS · 当前用户的所有 Kiro 项目共用**
+**v0.9.1 · Windows / macOS · 当前用户的所有 Kiro 项目共用**
 
 在 Kiro 里使用飞书「豆包工作」生成或修改图片、文生视频、图生视频、编辑已有 MP4。支持指定本地保存目录、引用历史任务和另存新版本。用户或指定 Skill 的提示词按原文转发。生成和编辑默认需要授权，使用当前豆包账号的权益。
 
@@ -8,9 +8,9 @@
 
 | 适合谁 | 首次安装 | 后续管理 |
 | --- | --- | --- |
-| 拿到 ZIP 或完整源码文件夹，没有 Git | [本地安装](#本地安装) | 解压到新目录，执行 `npm run migrate` 切换版本 |
+| 拿到 ZIP 或完整源码文件夹，没有 Git | [本地安装](#本地安装) | 先卸载旧注册，再安装新版 |
 | 可以访问 GitHub，希望随时更新 | [Git 安装](#git-安装)，可选 HTTPS 或 SSH | `npm run check-update` 检查，`npm run update` 升级，也可以直接告诉 Kiro |
-| 已经装过旧版，准备切换目录或安装方式 | [已有安装与迁移](#已有安装与迁移) | 保留旧目录、用户设置和历史任务 |
+| 以前用 ZIP 安装，希望改用 Git | [已装 ZIP 改用 Git](#已装-zip-改用-git) | 在旧目录卸载注册，再克隆并安装 |
 
 两种方式都从本地启动。日常启动和生成任务不会自动访问 GitHub。npm 只用于安装依赖和运行项目脚本，无需登录 npm，也无需全局安装此包。
 
@@ -22,7 +22,7 @@
 2. 本机安装 [Node.js](https://nodejs.org/) 22.12.0 或更高版本，推荐 24 LTS，附带 npm。首次安装依赖需要联网。Git 方式另需 [Git](https://git-scm.com/downloads)，建议 2.30 或更新版本。
 3. Windows 用 PowerShell，执行 `node --version` 和 `npm.cmd --version`。Mac 用终端，执行 `node --version`、`npm --version` 和 `xcrun swiftc --version`。若 Mac 缺少开发工具，运行 `xcode-select --install`，按系统提示完成后重新检查。
 4. 使用当前登录用户，在本机可写且长期保留的目录安装。Kiro 按绝对路径启动 MCP。不要在临时目录、压缩包内、其他业务仓库或 WSL 环境安装。不要复制其他机器的 `node_modules` 或原生助手。
-5. 已装过的用户先看 `~/.kiro/settings/mcp.json` 中 `mcpServers["kiro-doubao"].args[0]`。该值指向实际运行的 `src/server.mjs`。有旧注册时先看[迁移说明](#已有安装与迁移)，不要重复注册。
+5. 已装过的用户先看 `~/.kiro/settings/mcp.json` 中 `mcpServers["kiro-doubao"].args[0]`。该值指向实际运行的 `src/server.mjs`。有旧注册时先看[旧版卸载流程](#已装-zip-改用-git)，不要重复注册。
 
 以下命令逐行执行，某一步失败就先处理该步。Windows 示例用 `npm.cmd` 避免 PowerShell 的脚本执行策略问题。只有 Git 方式需要执行 Git 命令。
 
@@ -32,7 +32,7 @@
 
 1. 将压缩包完整解压到新目录。也可以直接使用已有的完整源码目录。找到同时包含 `package.json`、`package-lock.json`、`scripts`、`src`、`native` 和 `steering.md` 的那一层。下文称它为**插件目录**。
 2. 在该目录打开终端，按系统执行下方命令。`npm ci` 会按锁文件重建该目录的依赖，安装时不要覆盖旧目录。
-3. 完成后执行[安装验证](#安装验证)。以后升级时按[已有安装与迁移](#已有安装与迁移)处理。
+3. 完成后执行[安装验证](#安装验证)。以后升级时按[卸载与恢复](#卸载与恢复)处理。
 
 **Windows PowerShell**　可在资源管理器地址栏输入 `powershell` 打开当前目录。
 
@@ -70,7 +70,7 @@ git clone --branch main git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git
 
 ### 在克隆目录安装
 
-以下步骤两种连接方式通用。若是从旧版迁移，将最后一条命令的 `setup` 换成 `migrate`。
+以下步骤两种连接方式通用。如果原来装过 ZIP，请先按[已装 ZIP 改用 Git](#已装-zip-改用-git)在旧目录撤销注册。
 
 **Windows PowerShell**
 
@@ -99,7 +99,7 @@ npm run setup
 | 顺序 | Windows | macOS | 通过标准 |
 | --- | --- | --- | --- |
 | 1 | `npm.cmd run verify` | `npm run verify` | 隔离启动本地服务，版本与项目一致，发现 12 个工具。无需飞书 |
-| 2 | `npm.cmd run doctor` | `npm run doctor` | 只读检查返回 `ok: true`、`adapter: '0.9.0'`。在工作台看到 `needsNavigation: true` 属正常情况 |
+| 2 | `npm.cmd run doctor` | `npm run doctor` | 只读检查返回 `ok: true`、`adapter: '0.9.1'`。在工作台看到 `needsNavigation: true` 属正常情况 |
 | 3 | `npm.cmd run prepareTask` | `npm run prepareTask` | 可打开空白工作任务，返回 `local: true`、`needsNavigation: false`。不提交生成请求 |
 | 4 | 在 Kiro 中检查 | 在 Kiro 中检查 | MCP 面板显示 `kiro-doubao` 已连接，能在对话中调用 `checkDoubao` |
 
@@ -118,22 +118,30 @@ npm run setup
 | 视频 | `generateVideo`、`imageToVideo`、`editVideo`、`getVideoStatus`、`listRecentVideos` |
 | 版本管理 | `checkUpdate`、`updateMcp` |
 
-## 已有安装与迁移
+## 已装 ZIP 改用 Git
 
-**原地检查**　如果注册路径已经指向要使用的目录，先运行 `verify` 和 `doctor`。同一目录修复注册用 `npm run setup`。旧版 Git 克隆还没有更新命令时，先确认当前是干净的 `main` 分支和正确的 `origin`，在插件目录执行 `git pull --ff-only origin main`、`npm ci`、`npm run setup`，以后使用智能更新。Windows 将 `npm` 写成 `npm.cmd`。
+**顺序为旧目录卸载 → 克隆仓库 → 新目录安装 → 验证。** 已通过 Git 安装且支持智能更新的同事，直接使用[Git 智能更新](#git-智能更新)，无需卸载。
 
-**本地升级、ZIP 转 Git、Git 转 ZIP 或切换目录**
+1. 等图片和视频任务结束。打开 `~/.kiro/settings/mcp.json`，找到 `mcpServers["kiro-doubao"].args[0]`。去掉末尾的 `src/server.mjs` 就是旧插件目录。先记下自己设置的输出目录和审批选项，重装会使用默认值。
+2. 在**旧插件目录**的终端执行下方第一行对应的命令。确认 Kiro 全局配置中已没有 `kiro-doubao`，再继续。保留旧目录直到新版验证成功。
+3. 切换到打算长期存放仓库的**父目录**，按下表继续。默认使用 HTTPS。选用 SSH 时，将克隆行中的地址换成 `git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git`。
 
-1. 等所有媒体任务结束。记下原注册路径，保留旧目录和其中的 `package.json`。备份自定义内容。新旧目录必须分开，切换前不要卸载旧服务。
-2. 本地升级时解压新版 ZIP。切换到 Git 时任选上方 HTTPS 或 SSH 克隆方式。进入新插件目录，执行以下命令。
+| 操作 | Windows PowerShell | macOS 终端 |
+| --- | --- | --- |
+| 在旧目录卸载全局注册 | `npm.cmd run uninstallKiro` | `npm run uninstallKiro` |
+| 在新的父目录克隆 | `git clone --branch main https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git` | `git clone --branch main https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git` |
+| 进入新目录 | `Set-Location -LiteralPath .\Kiro-Doubao-mcp` | `cd Kiro-Doubao-mcp` |
+| 安装依赖 | `npm.cmd ci` | `npm ci` |
+| 注册 MCP | `npm.cmd run setup` | `npm run setup` |
+| 验证 | `npm.cmd run verify` | `npm run verify` |
 
-| 平台 | 安装依赖 | 切换注册 | 验证 |
-| --- | --- | --- | --- |
-| Windows | `npm.cmd ci` | `npm.cmd run migrate` | `npm.cmd run verify` |
-| macOS | `npm ci` | `npm run migrate` | `npm run verify` |
+完成[安装验证](#安装验证)，核对 Kiro 实际启动路径指向新克隆。按需恢复[个人设置](#配置与授权)。历史任务和生成文件保留，其他 MCP 不受影响。以后直接执行智能更新。
 
-3. 执行[安装验证](#安装验证)，核对 Kiro 使用新路径。迁移保留旧目录、其他 MCP、输出设置、禁用状态和历史任务。旧版默认查询审批列表会增加 `checkUpdate`，自定义列表保留，`updateMcp` 不自动批准。
-4. 旧目录缺失或无法识别时先恢复旧目录，或备份后人工核对同名注册。自定义规则冲突时会停止，先备份并移开自定义规则，完成迁移后手动合并。不要清空整个 Kiro 配置。
+**其他情况**
+
+- 旧目录已丢失或没有卸载脚本时，先备份 Kiro 配置，然后只移除 `mcpServers["kiro-doubao"]`。若 `~/.kiro/steering/kiro-doubao-image.md` 仍在，先核对并备份到全局规则目录之外，再安装。不要删除整个配置文件或其他服务。
+- 卸载时保留已修改的规则。新安装检测到同名规则与当前包内容不同时会停止。先将自定义规则移到规则目录之外保管，按需将个性化内容放在单独的规则文件中。
+- 继续使用 ZIP 或切换到其他目录时，同样先卸载旧注册，再按[本地安装](#本地安装)重新安装。旧 Git 版本没有智能更新命令时，也可先卸载旧注册，再从干净的 `main` 分支执行 `git pull --ff-only origin main`，重新安装依赖和注册。
 
 ## Git 智能更新
 
@@ -155,7 +163,7 @@ npm run setup
 
 | 返回状态 | 含义与操作 |
 | --- | --- |
-| `manual` | 当前为本地安装，使用新版目录迁移 |
+| `manual` | 当前为本地安装，先在旧目录撤销注册，再克隆仓库安装 |
 | `current` | 本地 HEAD 与远程 main 一致，无需更新 |
 | `available` | 远端有新提交，可查看 `behind` 和 `commits` 后更新 |
 | `ahead` / `diverged` | 本地有独立提交，保留改动并请维护者处理 |
@@ -184,7 +192,7 @@ git remote set-url origin git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git
 
 ## 交给 Kiro 安装
 
-选择一段发送给能访问本机终端的 Kiro 或其他 Agent。若已经安装，说明是否需要迁移以及旧目录。登录和系统授权由用户本人完成。
+选择一段发送给能访问本机终端的 Kiro 或其他 Agent。若已经安装，说明原来的安装方式和注册路径。登录和系统授权由用户本人完成。
 
 **本地安装委托语**
 
@@ -194,12 +202,16 @@ git remote set-url origin git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git
 
 > 请通过 HTTPS 克隆 https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git 的 main 分支到长期可写目录，按 README 完成首次安装和验证。如果已有同名服务，先报告注册路径，不重复安装。保留其他配置，不向豆包发送消息。最后报告版本、目录、检查结果和后续更新命令。
 
-偏好 SSH 时将上段的 HTTPS 和地址换成 SSH 与 `git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git`。已明确需要迁移时可补充“请保留旧目录，在新目录执行 migrate 切换注册”。
+偏好 SSH 时将上段的 HTTPS 和地址换成 SSH 与 `git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git`。
+
+**ZIP 改用 Git 委托语**
+
+> 请核对我通过 ZIP 安装的 kiro-doubao 的全局注册路径，确认没有正在运行的媒体任务后，先在旧目录执行 npm run uninstallKiro 撤销注册。再通过 HTTPS 克隆 https://github.com/JFish-ByHu/Kiro-Doubao-mcp.git ，按 README 全新安装并验证。保留旧目录、历史任务、生成文件和其他 MCP。遇到自定义规则冲突时请先停止并说明。
 
 **给 Agent 的执行清单**
 
 1. 确认本机系统、当前用户、Node.js、npm、Git（按需）及 Swift（Mac）。只查看目标 MCP 注册项，不输出其他服务的配置或凭据。
-2. 根据用户选定的方式获取源码，核对项目名 `kiro-doubao-mcp`、版本、锁文件和入口脚本。已有注册时区分同目录检查、Git 更新和显式迁移。不要自动更换 origin、切换分支或覆盖自定义文件。
+2. 根据用户选定的方式获取源码，核对项目名 `kiro-doubao-mcp`、版本、锁文件和入口脚本。用户要求从 ZIP 改用 Git 时，先在旧目录卸载注册，确认完成后再克隆。已有 Git 安装优先使用智能更新。不要自动更换 origin、切换分支或覆盖自定义文件。
 3. 逐行执行对应流程，失败时停止依赖该步的操作。不使用管理员权限、`sudo` 或 `--auto-send`，不更改系统安全策略。需要登录、安装工具链和授权时说明具体操作。
 4. 按[安装验证](#安装验证)核对服务和飞书。无权打开工作任务时跳过 `prepareTask` 并注明。无法在 Kiro 内调用时，单独报告终端验证和 Kiro 待验证项。不要把日常使用示例当作测试。
 5. 报告安装模式、版本、路径、注册和规则状态、备份、工具数量及未验证项。日常安装无需生成媒体或购买额度。
@@ -329,6 +341,6 @@ git remote set-url origin git@github.com:JFish-ByHu/Kiro-Doubao-mcp.git
 | 撤销注册 | `npm.cmd run uninstallKiro` | `npm run uninstallKiro` |
 | 原目录重新注册 | `npm.cmd run setup` | `npm run setup` |
 
-撤销注册会移除当前目录的 MCP 注册项和可识别的原版全局规则，保留其他服务、自定义规则、插件目录、媒体及历史任务。确认 Kiro 面板中服务已消失后，按需归档插件目录。
+卸载会移除当前目录的 MCP 注册项。全局规则与该目录的 `steering.md` 一致时才会删除。其他服务、自定义规则、插件目录、媒体及历史任务均保留。确认 Kiro 面板中服务已消失后，按需归档插件目录。
 
-迁移后想使用旧版本时，保留当前目录并先核对备份。支持迁移的版本可从目标目录运行 `npm run migrate`。对于没有迁移命令的旧版本，先备份当前设置并在当前目录撤销注册，再到旧目录恢复依赖和注册，按需恢复自己的设置。不要用整份旧配置覆盖其他服务的新改动。
+若需恢复旧版本，先在当前目录撤销注册，再回到旧目录执行安装和验证，按需恢复个人设置。不要用整份旧配置覆盖其他服务的新改动。

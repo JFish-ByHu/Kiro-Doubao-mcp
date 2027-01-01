@@ -58,33 +58,47 @@ const context = async t => {
   return { home, node, git: (cwd, ...args) => run(cwd, 'git', ...args) }
 }
 
-test('ZIP 安装检查不调用 Git，迁移保留设置，保护自定义规则，卸载保留其他服务', async t => {
+test('ZIP 先撤销全局注册再从新目录安装，不继承旧配置，不影响其他服务和历史记录', async t => {
   const { home, node } = await context(t)
   const app = join(home, 'new')
   const old = join(home, 'original')
+  await copyProject(old)
   await copyProject(app)
   await linkModules(app)
-  assert.equal(JSON.parse(node(app, 'scripts/update.mjs', '--check')).state, 'manual')
+  const info = JSON.parse(node(old, 'scripts/update.mjs', '--check'))
+  assert.equal(info.state, 'manual')
+  assert.match(info.message, /uninstallKiro.*克隆.*setup/)
   const file = join(home, '.kiro', 'settings', 'mcp.json')
   const rule = join(home, '.kiro', 'steering', 'kiro-doubao-image.md')
-  await mkdir(join(home, '.kiro', 'settings'), { recursive: true })
-  await mkdir(old)
-  await cp(join(root, 'package.json'), join(old, 'package.json'))
+  const data = process.platform === 'darwin' ? join(home, 'Library', 'Application Support') : home
+  const history = join(data, 'KiroDoubao', 'data', 'history.json')
+  for (const dir of [join(home, '.kiro', 'settings'), join(home, '.kiro', 'steering'), join(data, 'KiroDoubao', 'data')]) {
+    await mkdir(dir, { recursive: true })
+  }
+  await writeFile(history, 'saved')
+  await writeFile(join(old, 'steering.md'), 'old rule\n')
+  await writeFile(rule, 'old rule\r\n')
   const other = { command: 'unchanged' }
   const prior = { args: [join(old, 'src', 'server.mjs')], disabled: true,
     autoApprove: ['checkDoubao'], env: { DOUBAO_OUTPUT_DIR: 'custom' } }
   const original = JSON.stringify({ mcpServers: { other, 'kiro-doubao': prior } })
   await writeFile(file, original)
-  assert.throws(() => node(app, 'scripts/setup.mjs'), /迁移/)
-  assert.equal(await readFile(file, 'utf8'), original)
-  node(app, 'scripts/setup.mjs', '--migrate')
+  for (const flags of [[], ['--remove']]) {
+    assert.throws(() => node(app, 'scripts/setup.mjs', ...flags), /uninstallKiro/)
+    assert.equal(await readFile(file, 'utf8'), original)
+  }
+  node(old, 'scripts/setup.mjs', '--remove')
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).mcpServers, { other })
+  await assert.rejects(readFile(rule), { code: 'ENOENT' })
+  node(app, 'scripts/setup.mjs')
   const service = JSON.parse(await readFile(file, 'utf8')).mcpServers['kiro-doubao']
   assert.equal(service.args[0], join(app, 'src', 'server.mjs'))
-  assert.equal(service.env.DOUBAO_OUTPUT_DIR, 'custom')
-  assert.equal(service.disabled, true)
-  assert.deepEqual(service.autoApprove, prior.autoApprove)
+  assert.equal(service.env.DOUBAO_OUTPUT_DIR, undefined)
+  assert.equal(service.disabled, false)
+  assert.ok(service.autoApprove.includes('checkUpdate'))
+  assert.equal(await readFile(history, 'utf8'), 'saved')
   await writeFile(rule, 'custom')
-  assert.throws(() => node(app, 'scripts/setup.mjs'), /自定义/)
+  assert.throws(() => node(app, 'scripts/setup.mjs'), /未覆盖/)
   node(app, 'scripts/setup.mjs', '--remove')
   assert.equal(await readFile(rule, 'utf8'), 'custom')
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).mcpServers, { other })

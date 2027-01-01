@@ -8,29 +8,12 @@ import { root } from '../src/platform.mjs'
 import { configFile, optionalText, ruleFile, samePath, script, withIdleQueue } from '../src/maintenance.mjs'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
-const ruleHash = rule => hash(rule.replace(/\r\n/g, '\n'))
-// 只迁移旧版本随包提供的未改动规则。用户自定义的规则保留。
-const previousRules = new Set([
-  'c397349656e4fa15d3cd21197a1f01d6b16f04c699dafc24e91cb2b43dbd3e81',
-  'da6ed53def329f18f4c2c0e7b09c4abae24821b7e7a9093c1b0387aed634b188',
-  'bbc8f7671824091c18ffc241f6e803b92389faeee8164026fdf562811fb95c72',
-  '945364cceccffd3069e7f4c3de335aabb16584b9825db1ddc542d5e0a7a03a2c',
-  '7f0060382856a97644f2c84703603c732b0317a9ed2a84a1175f808e97d6bcaf',
-  'c41e6099cb8086389799d1114cfa6bff4b2da3ca2bd433df52a8128debab2b0f',
-  '73c68b6471e4714de576f2ebcbc6af379b3903238eb494cfaf93819b4a989d7f',
-  'c8bf911f502da9e242769218cbb29ff92b5f78f313036b075e3429c0b98c57ff',
-  'd932a398de1719020defccd236b33e33b7a9a82bf88a4108c6784ec7bca44e28'
-])
-
-const defaults = ['checkDoubao', 'getImageStatus', 'listRecentImages', 'getVideoStatus', 'listRecentVideos']
+const normalizeRule = text => text.replace(/\r\n/g, '\n')
+const defaults = ['checkDoubao', 'getImageStatus', 'listRecentImages', 'getVideoStatus', 'listRecentVideos', 'checkUpdate']
 const approvals = (prior, args) => {
   const list = prior?.autoApprove ?? defaults
   if (!Array.isArray(list)) throw new Error('请检查 autoApprove 配置。')
   const tools = new Set(list)
-  if (!prior || (/^0\.[0-8]\./.test(prior.env?.DOUBAO_MCP_VERSION) &&
-      defaults.every(name => tools.has(name)) && list.every(name => defaults.includes(name) || name === 'generateImage'))) {
-    tools.add('checkUpdate')
-  }
   if (args.includes('--auto-send')) tools.add('generateImage')
   if (args.includes('--manual-send')) tools.delete('generateImage')
   tools.delete('updateMcp')
@@ -76,8 +59,9 @@ const compileHelper = async (force, undo) => {
 
 export const configureKiro = async (args = [], previousRule = null) => {
   const remove = args.includes('--remove')
-  const migrate = args.includes('--migrate')
-  if (migrate && remove) throw new Error('迁移和卸载不能同时执行。')
+  if (args.some(arg => !['--remove', '--auto-send', '--manual-send', '--rebuild'].includes(arg))) {
+    throw new Error('不支持的安装参数。更换目录请先在旧目录执行 npm run uninstallKiro。')
+  }
   const old = await optionalText(configFile)
   const config = old === null ? {} : JSON.parse(old.replace(/^\uFEFF/, ''))
   if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Kiro 配置不是 JSON 对象。')
@@ -85,21 +69,15 @@ export const configureKiro = async (args = [], previousRule = null) => {
   if (typeof servers !== 'object' || Array.isArray(servers)) throw new Error('mcpServers 格式不正确。')
   const prior = servers['kiro-doubao']
   if (prior && !samePath(prior.args?.[0], script)) {
-    if (!migrate) throw new Error('其他目录已注册同名服务。确认迁移时在新目录执行 npm run migrate。')
-    const original = prior.args?.[0]
-    const oldRoot = typeof original === 'string' && dirname(dirname(original))
-    if (!oldRoot || !samePath(original, join(oldRoot, 'src', 'server.mjs')) ||
-        JSON.parse(await optionalText(join(oldRoot, 'package.json')) ?? '{}').name !== 'kiro-doubao-mcp') {
-      throw new Error('无法确认旧安装来源。请保留旧目录并核对 Kiro 注册路径。')
-    }
+    throw new Error('其他目录已注册同名服务。请先在旧插件目录执行 npm run uninstallKiro，再在新目录执行 npm run setup。')
   }
-  if (migrate && !prior) throw new Error('未发现旧注册，请改用 npm run setup。')
   if (remove && !prior) return
   const rule = await readFile(join(root, 'steering.md'), 'utf8')
   const existing = await optionalText(ruleFile)
-  const managed = existing === null || ruleHash(existing) === ruleHash(rule) || previousRules.has(ruleHash(existing)) ||
-    (previousRule !== null && ruleHash(existing) === ruleHash(previousRule))
-  if (!remove && !managed) throw new Error('全局规则已自定义，未覆盖。请先备份并核对 ' + ruleFile)
+  // Git 更新仅对比本次快进前的原文，不猜测其他版本的规则来源。
+  const managed = existing === null || [rule, previousRule].some(text =>
+    text !== null && normalizeRule(existing) === normalizeRule(text))
+  if (!remove && !managed) throw new Error('全局规则与安装包不同，未覆盖。请先备份并核对 ' + ruleFile)
   const nextRule = remove ? (managed ? null : existing) : rule
   const undo = []
   try {
